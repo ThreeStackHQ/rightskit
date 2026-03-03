@@ -1,0 +1,8 @@
+{
+  "name": "@rightskit/config",
+  "version": "0.0.1",
+  "exports": {
+    "./tsconfig": "./tsconfig.base.json",
+    "./eslint": "./eslint-base.js"
+  }
+}

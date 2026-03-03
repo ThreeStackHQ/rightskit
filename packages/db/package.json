@@ -1,0 +1,8 @@
+{
+  "name": "@rightskit/db",
+  "version": "0.0.1",
+  "main": "./src/index.ts",
+  "scripts": {"type-check": "tsc --noEmit"},
+  "devDependencies": {"typescript": "^5.4.0"},
+  "dependencies": {"drizzle-orm": "^0.30.0"}
+}
