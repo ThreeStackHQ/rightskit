@@ -4,10 +4,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db, requests } from '@rightskit/db';
 import { eq } from 'drizzle-orm';
 import { optionsResponse, withCors } from '@/lib/cors';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export async function OPTIONS() { return optionsResponse(); }
 
 export async function GET(req: NextRequest) {
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+  const rl = checkRateLimit('verify:' + ip);
+  if (!rl.allowed) {
+    return withCors(NextResponse.json({ error: 'Too many requests' }, { status: 429 }));
+  }
+
   const token = req.nextUrl.searchParams.get('token');
   if (!token) return withCors(NextResponse.json({ error: 'Token required' }, { status: 400 }));
 

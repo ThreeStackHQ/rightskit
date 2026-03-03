@@ -5,7 +5,12 @@ import { createHash, randomBytes } from 'crypto';
 import { db, workspaces, requests } from '@rightskit/db';
 import { eq } from 'drizzle-orm';
 import { corsHeaders, optionsResponse, withCors } from '@/lib/cors';
+import { canSubmitRequest } from '@/lib/tier';
 import { z } from 'zod';
+
+function escapeHtml(str: string): string {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+}
 
 // In-memory rate limiter
 const rateMap = new Map<string, number[]>();
@@ -33,10 +38,14 @@ export async function POST(req: NextRequest) {
     const keyHash = createHash('sha256').update(apiKey).digest('hex');
     const [workspace] = await db.select().from(workspaces).where(eq(workspaces.apiKeyHash, keyHash)).limit(1);
     if (!workspace) return withCors(NextResponse.json({ error: 'Invalid API key' }, { status: 401 }));
+    const allowed = await canSubmitRequest(workspace.id);
+    if (!allowed) {
+      return withCors(NextResponse.json({ error: 'Request limit reached for this workspace.' }, { status: 429 }));
+    }
     if (isRateLimited(email + ':' + workspace.id)) {
       return withCors(NextResponse.json({ error: 'Rate limit exceeded. Max 5 requests per 24 hours.' }, { status: 429 }));
     }
-    const verificationToken = randomBytes(3).toString('hex').toUpperCase();
+    const verificationToken = randomBytes(16).toString('hex');
     await db.insert(requests).values({
       workspaceId: workspace.id,
       requesterEmail: email,
@@ -56,11 +65,11 @@ export async function POST(req: NextRequest) {
         html: `
           <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:20px">
             <h2 style="color:#16a34a">Verify Your Data Request</h2>
-            <p>You submitted a <strong>${type}</strong> data request to ${workspace.name}.</p>
+            <p>You submitted a <strong>${escapeHtml(type)}</strong> data request to ${escapeHtml(workspace.name)}.</p>
             <p>Your verification code is: <strong style="font-size:24px;letter-spacing:4px">${verificationToken}</strong></p>
             <p>Or click the link below to verify:</p>
             <a href="${verifyUrl}" style="display:inline-block;background:#16a34a;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;margin:16px 0">Verify My Request</a>
-            <p style="color:#666;font-size:12px">This request was submitted from ${workspace.siteUrl}. If you did not make this request, ignore this email.</p>
+            <p style="color:#666;font-size:12px">This request was submitted from ${escapeHtml(workspace.siteUrl)}. If you did not make this request, ignore this email.</p>
           </div>
         `,
       });

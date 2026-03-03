@@ -4,6 +4,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db, requests, workspaces, users } from '@rightskit/db';
 import { and, lt, gte, eq, notInArray } from 'drizzle-orm';
 
+function escapeHtml(str: string): string {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+}
+
 export async function GET(req: NextRequest) {
   const auth = req.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
@@ -64,11 +68,11 @@ export async function GET(req: NextRequest) {
 
     const upcomingRows = data.upcoming.map(r => {
       const daysLeft = r.deadlineAt ? Math.ceil((r.deadlineAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)) : 0;
-      return `<tr><td>${r.type}</td><td>${r.requesterEmail}</td><td style="color:#d97706">${daysLeft} days left</td></tr>`;
+      return `<tr><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.requesterEmail)}</td><td style="color:#d97706">${daysLeft} days left</td></tr>`;
     }).join('');
 
     const overdueRows = data.overdue.map(r =>
-      `<tr><td>${r.type}</td><td>${r.requesterEmail}</td><td style="color:#dc2626">OVERDUE</td></tr>`,
+      `<tr><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.requesterEmail)}</td><td style="color:#dc2626">OVERDUE</td></tr>`,
     ).join('');
 
     if (!upcomingRows && !overdueRows) continue;
@@ -79,11 +83,11 @@ export async function GET(req: NextRequest) {
       await resend.emails.send({
         from: 'RightsKit <noreply@rightskit.threestack.io>',
         to: owner.email,
-        subject: `[RightsKit] Data request deadline alert — ${workspace.name}`,
+        subject: `[RightsKit] Data request deadline alert — ${escapeHtml(workspace.name)}`,
         html: `
           <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:20px">
             <h2 style="color:#16a34a">Data Request Deadline Alert</h2>
-            <p>Hi, here is a summary of pending data requests for <strong>${workspace.name}</strong>:</p>
+            <p>Hi, here is a summary of pending data requests for <strong>${escapeHtml(workspace.name)}</strong>:</p>
             ${overdueRows ? `
               <h3 style="color:#dc2626">Overdue Requests</h3>
               <table style="width:100%;border-collapse:collapse;margin-bottom:16px">

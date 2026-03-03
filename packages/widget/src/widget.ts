@@ -51,6 +51,10 @@
   style.textContent = css;
   document.head.appendChild(style);
 
+  function escapeHtml(str: string): string {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+  }
+
   let selectedType = '';
   let modalOpen = false;
   let overlayEl: HTMLElement | null = null;
@@ -129,7 +133,7 @@
           <div class="rk-success">
             <div class="rk-checkmark">&#9993;</div>
             <h3>Check Your Email</h3>
-            <p>We sent a verification link to <strong>${email}</strong>.</p>
+            <p>We sent a verification link to <strong>${escapeHtml(email)}</strong>.</p>
             <p style="font-size:13px;color:#666">Please verify your email to confirm your data request. You will receive a response within 30 days.</p>
           </div>
         `;

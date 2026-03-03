@@ -7,6 +7,10 @@ import { db, workspaces, requests } from '@rightskit/db';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
+function escapeHtml(str: string): string {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+}
+
 const rejectSchema = z.object({ reason: z.string().optional() });
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
@@ -35,8 +39,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       html: `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:20px">
           <h2 style="color:#dc2626">Data Request Update</h2>
-          <p>Your <strong>${request.type}</strong> data request to <strong>${workspace.name}</strong> could not be fulfilled.</p>
-          ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ''}
+          <p>Your <strong>${escapeHtml(request.type)}</strong> data request to <strong>${escapeHtml(workspace.name)}</strong> could not be fulfilled.</p>
+          ${reason ? `<p><strong>Reason:</strong> ${escapeHtml(reason)}</p>` : ''}
           <p style="color:#666;font-size:12px">Request ID: ${request.id}</p>
         </div>
       `,

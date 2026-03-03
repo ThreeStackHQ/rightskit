@@ -7,6 +7,10 @@ import { db, workspaces, requests } from '@rightskit/db';
 import { eq } from 'drizzle-orm';
 import { createHmac } from 'crypto';
 
+function escapeHtml(str: string): string {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+}
+
 export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -67,7 +71,7 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
       html: `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:20px">
           <h2 style="color:#16a34a">Your Data Request Has Been Fulfilled</h2>
-          <p>Your <strong>${request.type}</strong> data request to <strong>${workspace.name}</strong> has been fulfilled.</p>
+          <p>Your <strong>${escapeHtml(request.type)}</strong> data request to <strong>${escapeHtml(workspace.name)}</strong> has been fulfilled.</p>
           ${exportUrl ? `<p><a href="${exportUrl}" style="display:inline-block;background:#16a34a;color:white;padding:12px 24px;border-radius:6px;text-decoration:none">Download Your Data</a></p>` : ''}
           <p style="color:#666;font-size:12px">Request ID: ${request.id}</p>
         </div>
