@@ -1,7 +1,13 @@
 {
   "name": "@rightskit/widget",
   "version": "0.0.1",
-  "main": "./src/index.ts",
-  "scripts": {"type-check": "tsc --noEmit"},
-  "devDependencies": {"typescript": "^5.4.0"}
+  "main": "./dist/widget.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "esbuild": "^0.20.0"
+  }
 }
